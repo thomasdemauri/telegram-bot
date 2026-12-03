@@ -1,0 +1,9 @@
+{
+  "tasks": {
+    "dev": "deno run --env-file=.env --allow-net --allow-env src/bot/main.ts",
+    "start": "deno run --allow-net --allow-env src/bot/main.ts"
+  },
+  "imports": {
+    "grammy": "npm:grammy@^1.48.0"
+  }
+}
