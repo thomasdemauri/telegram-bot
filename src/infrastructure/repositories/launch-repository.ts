@@ -22,6 +22,7 @@ export async function insertLaunch(
             launchId: launch.id,
             colorId: item.colorId,
             quantity: item.quantity,
+            defective: item.defective,
         })),
     );
 

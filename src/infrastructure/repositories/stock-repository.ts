@@ -10,6 +10,7 @@ interface StockBalanceRow extends Record<string, unknown> {
 
 /**
  * Balance per stage and color = everything that entered the stage minus everything that left it.
+ * Defective pieces leave the origin stage but never arrive anywhere.
  * Only positive balances are returned.
  */
 const stockBalancesQuery = sql`
@@ -21,7 +22,7 @@ const stockBalancesQuery = sql`
 
         UNION ALL
 
-        SELECT l.from_stage_id AS stage_id, m.color_id, -m.quantity
+        SELECT l.from_stage_id AS stage_id, m.color_id, -(m.quantity + m.defective)
         FROM movements m
         JOIN launches l ON l.id = m.launch_id
         WHERE l.from_stage_id IS NOT NULL

@@ -29,13 +29,19 @@ export const launches = pgTable("launches", {
     check("launches_different_stages", sql`${table.fromStageId} IS DISTINCT FROM ${table.toStageId}`),
 ]);
 
-/** One line of a launch: how many pieces of a color were moved. */
+/**
+ * One line of a launch, per color.
+ * `quantity` good pieces arrive at the destination; `defective` pieces leave the origin but go nowhere.
+ */
 export const movements = pgTable("movements", {
     id: serial("id").primaryKey(),
     launchId: integer("launch_id").notNull().references(() => launches.id, { onDelete: "cascade" }),
     colorId: integer("color_id").notNull().references(() => colors.id),
     quantity: integer("quantity").notNull(),
+    defective: integer("defective").notNull().default(0),
 }, (table) => [
-    check("movements_quantity_positive", sql`${table.quantity} > 0`),
+    check("movements_quantity_not_negative", sql`${table.quantity} >= 0`),
+    check("movements_defective_not_negative", sql`${table.defective} >= 0`),
+    check("movements_has_pieces", sql`${table.quantity} + ${table.defective} > 0`),
     unique("movements_launch_color_unique").on(table.launchId, table.colorId),
 ]);

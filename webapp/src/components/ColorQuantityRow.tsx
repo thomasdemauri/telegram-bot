@@ -1,39 +1,50 @@
 import type { ColorLine } from "../launch/launch-form";
+import { QuantityInput } from "./QuantityInput";
 
 interface ColorQuantityRowProps {
     line: ColorLine;
-    onChange: (input: string) => void;
+    onQuantityChange: (input: string) => void;
+    onDefectsChange: (input: string) => void;
 }
 
-export function ColorQuantityRow({ line, onChange }: ColorQuantityRowProps) {
-    const { color, available, input, error } = line;
-    const inputId = `quantity-${color.id}`;
+/** Defects only make sense when pieces leave a stage (there is an `available` limit). */
+export function ColorQuantityRow({ line, onQuantityChange, onDefectsChange }: ColorQuantityRowProps) {
+    const { color, available, quantityInput, defectInput, error } = line;
+    const leavingStage = available !== null;
+    const invalid = error !== null;
 
     return (
-        <li className="flex items-center justify-between gap-4 py-3">
-            <label htmlFor={inputId} className="min-w-0">
-                <span className="block truncate font-medium">{color.name}</span>
-                {available !== null && (
-                    <span className="text-sm text-muted tabular-nums">{available} disponíveis</span>
-                )}
-            </label>
+        <li className="py-3">
+            <div className="flex items-end justify-between gap-4">
+                <div className="min-w-0 pb-2">
+                    <span className="block truncate font-medium">{color.name}</span>
+                    {leavingStage && (
+                        <span className="text-sm text-muted tabular-nums">{available} disponíveis</span>
+                    )}
+                </div>
 
-            <div className="flex flex-col items-end gap-1">
-                <input
-                    id={inputId}
-                    type="number"
-                    inputMode="numeric"
-                    min={0}
-                    placeholder="0"
-                    value={input}
-                    onChange={(event) => onChange(event.target.value)}
-                    aria-invalid={error !== null}
-                    className={`w-24 rounded-lg border bg-surface px-3 py-2 text-right text-base tabular-nums outline-none placeholder:text-muted/60 focus:border-accent ${
-                        error ? "border-danger" : "border-line"
-                    }`}
-                />
-                {error && <span className="text-xs text-danger">{error}</span>}
+                <div className="flex gap-2">
+                    <QuantityInput
+                        id={`quantity-${color.id}`}
+                        label={leavingStage ? "Bons" : "Peças"}
+                        value={quantityInput}
+                        invalid={invalid}
+                        onChange={onQuantityChange}
+                    />
+                    {leavingStage && (
+                        <QuantityInput
+                            id={`defects-${color.id}`}
+                            label="Defeito"
+                            tone="danger"
+                            value={defectInput}
+                            invalid={invalid}
+                            onChange={onDefectsChange}
+                        />
+                    )}
+                </div>
             </div>
+
+            {error && <p className="mt-1 text-right text-xs text-danger">{error}</p>}
         </li>
     );
 }

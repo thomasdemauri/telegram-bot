@@ -5,6 +5,7 @@ const HELP_TEXT = [
     "",
     "/lancamento — registrar entrada ou movimentação de peças",
     "/estoque — ver peças pendentes em cada etapa",
+    "/metricas — produção da semana, 15 dias ou mês",
 ].join("\n");
 
 export const startCommand = new Composer();

@@ -1,19 +1,23 @@
 import type { Color, LaunchFormData, LaunchItem, LaunchSubmission, Stage } from "./types";
 
-/** Raw text typed in each color's input, by color id. */
+/** Raw text typed in an input, by color id. */
 export type QuantityInputs = Record<number, string>;
 
 export interface LaunchFormState {
     fromStageId: number | null;
     toStageId: number | null;
+    /** Good pieces that move on. */
     quantities: QuantityInputs;
+    /** Defective pieces discarded at the origin. Only used when leaving a stage. */
+    defects: QuantityInputs;
 }
 
 export interface ColorLine {
     color: Color;
-    /** null when there is no limit (new entry). */
+    /** null when there is no limit (new entry). Defects can only be typed when it's not null. */
     available: number | null;
-    input: string;
+    quantityInput: string;
+    defectInput: string;
     error: string | null;
 }
 
@@ -21,6 +25,7 @@ export interface LaunchFormSummary {
     lines: ColorLine[];
     items: LaunchItem[];
     total: number;
+    totalDefects: number;
     canSubmit: boolean;
 }
 
@@ -47,6 +52,7 @@ export function initialFormState(formData: LaunchFormData): LaunchFormState {
         fromStageId,
         toStageId: getDestinationStages(formData, fromStageId)[0]?.id ?? null,
         quantities: {},
+        defects: {},
     };
 }
 
@@ -68,24 +74,34 @@ function parseQuantity(input: string): number {
     return /^\d+$/.test(trimmed) ? Number(trimmed) : Number.NaN;
 }
 
-function validateQuantity(quantity: number, available: number | null): string | null {
-    if (Number.isNaN(quantity)) return "Número inválido";
-    if (available !== null && quantity > available) return `Máximo ${available}`;
+function toItem(line: ColorLine): LaunchItem {
+    return {
+        colorId: line.color.id,
+        quantity: parseQuantity(line.quantityInput),
+        defective: parseQuantity(line.defectInput),
+    };
+}
+
+/** Good + defective pieces both leave the origin, so together they can't exceed its stock. */
+function validateLine(line: ColorLine): string | null {
+    const { quantity, defective } = toItem(line);
+
+    if (Number.isNaN(quantity) || Number.isNaN(defective)) return "Número inválido";
+    if (line.available !== null && quantity + defective > line.available) return `Máximo ${line.available} no total`;
     return null;
 }
 
 function buildColorLine(formData: LaunchFormData, state: LaunchFormState, color: Color): ColorLine {
-    const available = state.fromStageId === null
-        ? null
-        : availableQuantity(formData, state.fromStageId, color.id);
-    const input = state.quantities[color.id] ?? "";
-
-    return {
+    const leavingStage = state.fromStageId !== null;
+    const line: ColorLine = {
         color,
-        available,
-        input,
-        error: validateQuantity(parseQuantity(input), available),
+        available: leavingStage ? availableQuantity(formData, state.fromStageId!, color.id) : null,
+        quantityInput: state.quantities[color.id] ?? "",
+        defectInput: leavingStage ? state.defects[color.id] ?? "" : "",
+        error: null,
     };
+
+    return { ...line, error: validateLine(line) };
 }
 
 /** When leaving a stage, only colors that have stock there are listed. */
@@ -93,22 +109,23 @@ function isListed(line: ColorLine): boolean {
     return line.available === null || line.available > 0;
 }
 
+function hasPieces(item: LaunchItem): boolean {
+    return item.quantity + item.defective > 0;
+}
+
 export function summarizeForm(formData: LaunchFormData, state: LaunchFormState): LaunchFormSummary {
     const lines = formData.colors
         .map((color) => buildColorLine(formData, state, color))
         .filter(isListed);
 
-    const items = lines
-        .map((line) => ({ colorId: line.color.id, quantity: parseQuantity(line.input) }))
-        .filter((item) => item.quantity > 0);
-
-    const total = items.reduce((sum, item) => sum + item.quantity, 0);
     const hasErrors = lines.some((line) => line.error !== null);
+    const items = hasErrors ? [] : lines.map(toItem).filter(hasPieces);
 
     return {
         lines,
         items,
-        total,
+        total: items.reduce((sum, item) => sum + item.quantity, 0),
+        totalDefects: items.reduce((sum, item) => sum + item.defective, 0),
         canSubmit: state.toStageId !== null && items.length > 0 && !hasErrors,
     };
 }

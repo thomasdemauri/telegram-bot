@@ -1,13 +1,16 @@
-import { findColor, findStage } from "../../domain/catalog.ts";
+import { type Catalog, findColor, findStage } from "../../domain/catalog.ts";
+import type { LaunchItem } from "../../domain/launch.ts";
 import type { LaunchReceipt } from "../../services/launch-service.ts";
+import { formatNumber } from "./number.ts";
 
 /**
  * Example:
  *   ✅ Lançamento #12 registrado
- *   Corte → Costura 1
- *     • Vermelho: 250
+ *   Jeferson → Larissa
+ *     • Vermelho: 248 (2 com defeito)
  *     • Azul: 100
- *   Total: 350
+ *   Total: 348
+ *   Defeitos: 2
  */
 export function formatLaunchReceipt({ launchId, submission, catalog }: LaunchReceipt): string {
     const fromName = submission.fromStageId === null
@@ -15,17 +18,24 @@ export function formatLaunchReceipt({ launchId, submission, catalog }: LaunchRec
         : findStage(catalog, submission.fromStageId)?.name;
     const toName = findStage(catalog, submission.toStageId)?.name;
 
-    const lines = submission.items.map((item) => {
-        const color = findColor(catalog, item.colorId)?.name;
-        return `  • ${color}: ${item.quantity}`;
-    });
-
-    const total = submission.items.reduce((sum, item) => sum + item.quantity, 0);
+    const total = sum(submission.items, (item) => item.quantity);
+    const defects = sum(submission.items, (item) => item.defective);
 
     return [
         `✅ Lançamento #${launchId} registrado`,
         `${fromName} → ${toName}`,
-        ...lines,
-        `Total: ${total}`,
+        ...submission.items.map((item) => formatItem(item, catalog)),
+        `Total: ${formatNumber(total)}`,
+        ...(defects > 0 ? [`Defeitos: ${formatNumber(defects)}`] : []),
     ].join("\n");
+}
+
+function formatItem(item: LaunchItem, catalog: Catalog): string {
+    const color = findColor(catalog, item.colorId)?.name;
+    const defects = item.defective > 0 ? ` (${formatNumber(item.defective)} com defeito)` : "";
+    return `  • ${color}: ${formatNumber(item.quantity)}${defects}`;
+}
+
+function sum(items: LaunchItem[], pick: (item: LaunchItem) => number): number {
+    return items.reduce((total, item) => total + pick(item), 0);
 }

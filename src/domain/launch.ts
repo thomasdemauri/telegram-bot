@@ -2,9 +2,16 @@ import { type Catalog, findColor, findStage } from "./catalog.ts";
 import { LaunchError } from "./errors.ts";
 import { availableQuantity, type StockBalance } from "./stock.ts";
 
+/** Per color: good pieces that move on, and defective pieces that are discarded at the origin. */
 export interface LaunchItem {
     colorId: number;
     quantity: number;
+    defective: number;
+}
+
+/** Pieces taken out of the origin stage: good + defective. */
+export function piecesTaken(item: LaunchItem): number {
+    return item.quantity + item.defective;
 }
 
 /** What the Mini App sends back. `fromStageId = null` means a new entry (cutting). */
@@ -45,11 +52,18 @@ export function parseLaunchSubmission(rawJson: string): LaunchSubmission {
 }
 
 function parseLaunchItem(raw: unknown): LaunchItem {
-    if (!isRecord(raw) || !isPositiveInteger(raw.colorId) || !isPositiveInteger(raw.quantity)) {
+    if (!isRecord(raw) || !isPositiveInteger(raw.colorId) || !isNonNegativeInteger(raw.quantity)) {
         throw invalidFormat();
     }
 
-    return { colorId: raw.colorId, quantity: raw.quantity };
+    // Older Mini App versions don't send `defective`.
+    const defective = raw.defective ?? 0;
+
+    if (!isNonNegativeInteger(defective)) {
+        throw invalidFormat();
+    }
+
+    return { colorId: raw.colorId, quantity: raw.quantity, defective };
 }
 
 function parseJson(raw: string): unknown {
@@ -66,6 +80,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function isPositiveInteger(value: unknown): value is number {
     return Number.isInteger(value) && (value as number) > 0;
+}
+
+function isNonNegativeInteger(value: unknown): value is number {
+    return Number.isInteger(value) && (value as number) >= 0;
 }
 
 function invalidFormat(): LaunchError {
@@ -127,6 +145,21 @@ export function ensureValidItems(submission: LaunchSubmission, catalog: Catalog)
         if (!findColor(catalog, item.colorId)) {
             throw new LaunchError("Cor não encontrada.");
         }
+
+        if (piecesTaken(item) === 0) {
+            throw new LaunchError("Cada cor precisa ter pelo menos uma peça.");
+        }
+    }
+
+    ensureDefectsOnlyWhenLeavingStage(submission);
+}
+
+/** A new entry (cutting) has no origin stage, so there is nothing to discard. */
+function ensureDefectsOnlyWhenLeavingStage(submission: LaunchSubmission): void {
+    const hasDefects = submission.items.some((item) => item.defective > 0);
+
+    if (submission.fromStageId === null && hasDefects) {
+        throw new LaunchError("Defeitos só podem ser informados ao retirar peças de uma etapa.");
     }
 }
 
@@ -143,11 +176,12 @@ export function ensureSufficientStock(
 
     for (const item of submission.items) {
         const available = availableQuantity(balances, fromStageId, item.colorId);
+        const taken = piecesTaken(item);
 
-        if (item.quantity > available) {
+        if (taken > available) {
             const color = findColor(catalog, item.colorId)!;
             throw new LaunchError(
-                `Saldo insuficiente de ${color.name}: pediu ${item.quantity}, disponível ${available}.`,
+                `Saldo insuficiente de ${color.name}: retirou ${taken} (com defeitos), disponível ${available}.`,
             );
         }
     }

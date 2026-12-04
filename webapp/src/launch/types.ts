@@ -30,9 +30,11 @@ export interface LaunchFormData {
     stock: StockBalance[];
 }
 
+/** Per color: good pieces that move on, and defective pieces discarded at the origin. */
 export interface LaunchItem {
     colorId: number;
     quantity: number;
+    defective: number;
 }
 
 /** Sent back to the bot with `sendData`. `fromStageId = null` means a new entry (cutting). */

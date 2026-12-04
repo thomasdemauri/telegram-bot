@@ -20,7 +20,7 @@ export function useLaunchForm(formData: LaunchFormData) {
     );
     const summary = useMemo(() => summarizeForm(formData, state), [formData, state]);
 
-    /** Changing the origin clears quantities (limits change) and fixes an invalid destination. */
+    /** Changing the origin clears quantities and defects (limits change) and fixes an invalid destination. */
     function selectOrigin(fromStageId: number | null): void {
         const destinations = getDestinationStages(formData, fromStageId);
 
@@ -30,6 +30,7 @@ export function useLaunchForm(formData: LaunchFormData) {
                 ? current.toStageId
                 : destinations[0]?.id ?? null,
             quantities: {},
+            defects: {},
         }));
     }
 
@@ -41,6 +42,13 @@ export function useLaunchForm(formData: LaunchFormData) {
         setState((current) => ({
             ...current,
             quantities: { ...current.quantities, [colorId]: input },
+        }));
+    }
+
+    function setDefects(colorId: number, input: string): void {
+        setState((current) => ({
+            ...current,
+            defects: { ...current.defects, [colorId]: input },
         }));
     }
 
@@ -57,6 +65,7 @@ export function useLaunchForm(formData: LaunchFormData) {
         selectOrigin,
         selectDestination,
         setQuantity,
+        setDefects,
         submit,
     };
 }

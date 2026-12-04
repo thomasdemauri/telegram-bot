@@ -31,11 +31,13 @@ export function LaunchScreen({ formData }: LaunchScreenProps) {
                 <ColorQuantityList
                     lines={form.summary.lines}
                     onQuantityChange={form.setQuantity}
+                    onDefectsChange={form.setDefects}
                 />
             </main>
 
             <SubmitBar
                 total={form.summary.total}
+                totalDefects={form.summary.totalDefects}
                 disabled={!form.summary.canSubmit}
                 onSubmit={form.submit}
             />
