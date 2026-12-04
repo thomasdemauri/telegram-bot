@@ -1,0 +1,127 @@
+import type { Color, LaunchFormData, LaunchItem, LaunchSubmission, Stage } from "./types";
+
+/** Raw text typed in each color's input, by color id. */
+export type QuantityInputs = Record<number, string>;
+
+export interface LaunchFormState {
+    fromStageId: number | null;
+    toStageId: number | null;
+    quantities: QuantityInputs;
+}
+
+export interface ColorLine {
+    color: Color;
+    /** null when there is no limit (new entry). */
+    available: number | null;
+    input: string;
+    error: string | null;
+}
+
+export interface LaunchFormSummary {
+    lines: ColorLine[];
+    items: LaunchItem[];
+    total: number;
+    canSubmit: boolean;
+}
+
+// ---------- Stage options ----------
+
+/** Pieces can leave any stage except the final one. */
+export function getOriginStages(formData: LaunchFormData): Stage[] {
+    return sortByPosition(formData.stages.filter((stage) => !stage.isFinal));
+}
+
+/** Any stage except the origin. A new entry can't go straight to the final stage. */
+export function getDestinationStages(formData: LaunchFormData, fromStageId: number | null): Stage[] {
+    return sortByPosition(formData.stages.filter((stage) => {
+        if (stage.id === fromStageId) return false;
+        if (fromStageId === null && stage.isFinal) return false;
+        return true;
+    }));
+}
+
+export function initialFormState(formData: LaunchFormData): LaunchFormState {
+    const fromStageId = getOriginStages(formData)[0]?.id ?? null;
+
+    return {
+        fromStageId,
+        toStageId: getDestinationStages(formData, fromStageId)[0]?.id ?? null,
+        quantities: {},
+    };
+}
+
+function sortByPosition(stages: Stage[]): Stage[] {
+    return [...stages].sort((a, b) => a.position - b.position);
+}
+
+// ---------- Quantities and validation ----------
+
+export function availableQuantity(formData: LaunchFormData, stageId: number, colorId: number): number {
+    const balance = formData.stock.find((b) => b.stageId === stageId && b.colorId === colorId);
+    return balance?.quantity ?? 0;
+}
+
+/** Empty input counts as 0. Returns NaN for anything that isn't a whole number. */
+function parseQuantity(input: string): number {
+    const trimmed = input.trim();
+    if (trimmed === "") return 0;
+    return /^\d+$/.test(trimmed) ? Number(trimmed) : Number.NaN;
+}
+
+function validateQuantity(quantity: number, available: number | null): string | null {
+    if (Number.isNaN(quantity)) return "Número inválido";
+    if (available !== null && quantity > available) return `Máximo ${available}`;
+    return null;
+}
+
+function buildColorLine(formData: LaunchFormData, state: LaunchFormState, color: Color): ColorLine {
+    const available = state.fromStageId === null
+        ? null
+        : availableQuantity(formData, state.fromStageId, color.id);
+    const input = state.quantities[color.id] ?? "";
+
+    return {
+        color,
+        available,
+        input,
+        error: validateQuantity(parseQuantity(input), available),
+    };
+}
+
+/** When leaving a stage, only colors that have stock there are listed. */
+function isListed(line: ColorLine): boolean {
+    return line.available === null || line.available > 0;
+}
+
+export function summarizeForm(formData: LaunchFormData, state: LaunchFormState): LaunchFormSummary {
+    const lines = formData.colors
+        .map((color) => buildColorLine(formData, state, color))
+        .filter(isListed);
+
+    const items = lines
+        .map((line) => ({ colorId: line.color.id, quantity: parseQuantity(line.input) }))
+        .filter((item) => item.quantity > 0);
+
+    const total = items.reduce((sum, item) => sum + item.quantity, 0);
+    const hasErrors = lines.some((line) => line.error !== null);
+
+    return {
+        lines,
+        items,
+        total,
+        canSubmit: state.toStageId !== null && items.length > 0 && !hasErrors,
+    };
+}
+
+export function buildSubmission(
+    formData: LaunchFormData,
+    state: LaunchFormState,
+    items: LaunchItem[],
+): LaunchSubmission {
+    return {
+        userId: formData.userId,
+        fromStageId: state.fromStageId,
+        toStageId: state.toStageId!,
+        items,
+    };
+}

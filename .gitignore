@@ -1,2 +1,5 @@
 .vscode
 .env
+.env.*
+!.env.example
+node_modules

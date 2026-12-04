@@ -1,9 +1,15 @@
 {
   "tasks": {
     "dev": "deno run --env-file=.env --allow-net --allow-env src/bot/main.ts",
-    "start": "deno run --allow-net --allow-env src/bot/main.ts"
+    "start": "deno run --allow-net --allow-env src/bot/main.ts",
+    "db:generate": "deno run -A --env-file=.env npm:drizzle-kit generate --config=src/infrastructure/drizzle.config.ts",
+    "db:migrate": "deno run -A --env-file=.env npm:drizzle-kit migrate --config=src/infrastructure/drizzle.config.ts",
+    "db:seed": "deno run --env-file=.env --allow-net --allow-env src/infrastructure/seed.ts"
   },
   "imports": {
-    "grammy": "npm:grammy@^1.48.0"
+    "drizzle-kit": "npm:drizzle-kit@^0.31.11",
+    "drizzle-orm": "npm:drizzle-orm@^0.45.4",
+    "grammy": "npm:grammy@^1.48.0",
+    "postgres": "npm:postgres@^4.2.0"
   }
 }

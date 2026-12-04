@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+/*
+ * Palette: linen paper, dark ink and a rust "embroidery thread" accent.
+ * Light/dark follows Telegram's color scheme via [data-theme] on <html>.
+ */
+:root {
+    --paper: #f3efe6;
+    --surface: #fbf9f4;
+    --ink: #1f2320;
+    --muted: #6e6a61;
+    --line: #dcd5c8;
+    --accent: #b0482a;
+    --accent-ink: #fff8f2;
+    --danger: #b42318;
+}
+
+[data-theme="dark"] {
+    --paper: #171614;
+    --surface: #211f1c;
+    --ink: #ece6da;
+    --muted: #9b958a;
+    --line: #36322d;
+    --accent: #df7650;
+    --accent-ink: #1a0f0a;
+    --danger: #f0786a;
+}
+
+@theme inline {
+    --color-paper: var(--paper);
+    --color-surface: var(--surface);
+    --color-ink: var(--ink);
+    --color-muted: var(--muted);
+    --color-line: var(--line);
+    --color-accent: var(--accent);
+    --color-accent-ink: var(--accent-ink);
+    --color-danger: var(--danger);
+
+    --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+html,
+body {
+    background: var(--paper);
+    color: var(--ink);
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* Hide number spinners: quantities are typed with the numeric keypad. */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+input[type="number"] {
+    -moz-appearance: textfield;
+}

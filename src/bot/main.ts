@@ -1,16 +1,24 @@
-
 import { Bot } from "grammy";
-import { Environment } from "../config/env.ts"
+import { Environment } from "../config/env.ts";
+import { launchCommand } from "./commands/launch-command.ts";
+import { startCommand } from "./commands/start-command.ts";
+import { stockCommand } from "./commands/stock-command.ts";
+import { launchSubmissionHandler } from "./handlers/launch-submission-handler.ts";
+import { whitelistMiddleware } from "./middlewares/whitelist.ts";
 
 const bot = new Bot(Environment.TELEGRAM_API_TOKEN);
 
-// Handle the /start command.
-bot.command("start", (ctx) => ctx.reply("Welcome! Up and running."));
-// Handle other messages.
-bot.on("message", (ctx) => ctx.reply("Got another message!"));
+// Must come first: everything below only runs for whitelisted users.
+bot.use(whitelistMiddleware);
 
-// Now that you specified how to handle messages, you can start your bot.
-// This will connect to the Telegram servers and wait for messages.
+bot.use(startCommand);
+bot.use(stockCommand);
+bot.use(launchCommand);
+bot.use(launchSubmissionHandler);
 
-// Start the bot.
+bot.catch(async ({ ctx, error }) => {
+    console.error(`Error while handling update ${ctx.update.update_id}:`, error);
+    await ctx.reply("⚠️ Ocorreu um erro inesperado. Tente novamente.").catch(() => {});
+});
+
 bot.start();

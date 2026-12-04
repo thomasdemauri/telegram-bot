@@ -1,0 +1,41 @@
+import { sql } from "drizzle-orm";
+import { bigint, boolean, check, integer, pgTable, serial, text, timestamp, unique } from "drizzle-orm/pg-core";
+
+/** Production stages in order, e.g. Corte → Costura 1 → Pronto. */
+export const stages = pgTable("stages", {
+    id: serial("id").primaryKey(),
+    name: text("name").notNull().unique(),
+    position: integer("position").notNull().unique(),
+    /** Final stage (finished goods): nothing leaves it and it is not "pending". */
+    isFinal: boolean("is_final").notNull().default(false),
+});
+
+export const colors = pgTable("colors", {
+    id: serial("id").primaryKey(),
+    name: text("name").notNull().unique(),
+});
+
+/**
+ * One submission that moves several colors from one stage to another.
+ * `fromStageId = null` means a new entry (pieces just cut).
+ */
+export const launches = pgTable("launches", {
+    id: serial("id").primaryKey(),
+    fromStageId: integer("from_stage_id").references(() => stages.id),
+    toStageId: integer("to_stage_id").notNull().references(() => stages.id),
+    telegramUserId: bigint("telegram_user_id", { mode: "number" }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+    check("launches_different_stages", sql`${table.fromStageId} IS DISTINCT FROM ${table.toStageId}`),
+]);
+
+/** One line of a launch: how many pieces of a color were moved. */
+export const movements = pgTable("movements", {
+    id: serial("id").primaryKey(),
+    launchId: integer("launch_id").notNull().references(() => launches.id, { onDelete: "cascade" }),
+    colorId: integer("color_id").notNull().references(() => colors.id),
+    quantity: integer("quantity").notNull(),
+}, (table) => [
+    check("movements_quantity_positive", sql`${table.quantity} > 0`),
+    unique("movements_launch_color_unique").on(table.launchId, table.colorId),
+]);

@@ -1,9 +1,28 @@
-const TELEGRAM_API_TOKEN = Deno.env.get("TELEGRAM_API_TOKEN");
-
-if (!TELEGRAM_API_TOKEN) {
-    throw new Error("TELEGRAM_API_TOKEN missing in .env");
+export interface Env {
+    TELEGRAM_API_TOKEN: string;
+    WHITELIST: number[];
+    DATABASE_URL: string;
+    WEBAPP_URL: string;
 }
 
-export const Environment = {
-    TELEGRAM_API_TOKEN
+function requireEnv(name: string): string {
+    const value = Deno.env.get(name);
+
+    if (!value) {
+        throw new Error(`${name} missing in .env`);
+    }
+
+    return value;
+}
+
+function parseWhitelist(raw: string | undefined): number[] {
+    // `||` (not `??`) so an empty `WHITELIST=` also falls back to "[]".
+    return JSON.parse(raw || "[]");
+}
+
+export const Environment: Env = {
+    TELEGRAM_API_TOKEN: requireEnv("TELEGRAM_API_TOKEN"),
+    WHITELIST: parseWhitelist(Deno.env.get("WHITELIST")),
+    DATABASE_URL: requireEnv("DATABASE_URL"),
+    WEBAPP_URL: requireEnv("WEBAPP_URL"),
 };
