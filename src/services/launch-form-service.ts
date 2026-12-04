@@ -26,8 +26,14 @@ export async function buildLaunchFormData(userId: number): Promise<LaunchFormDat
     };
 }
 
-/** The hash ("#...") is never sent to the web server, so GitHub Pages doesn't see the data. */
+/** Name of our parameter inside the hash. Must match the Mini App (webapp/src/launch/load-form-data.ts). */
+const HASH_PARAM = "data";
+
+/**
+ * The hash ("#...") is never sent to the web server, so GitHub Pages doesn't see the data.
+ * It's a named parameter because Telegram appends its own parameters (tgWebAppData, ...) to the hash.
+ */
 export function buildLaunchFormUrl(formData: LaunchFormData): string {
-    const hash = encodeBase64Url(JSON.stringify(formData));
-    return `${Environment.WEBAPP_URL}#${hash}`;
+    const encoded = encodeBase64Url(JSON.stringify(formData));
+    return `${Environment.WEBAPP_URL}#${HASH_PARAM}=${encoded}`;
 }
