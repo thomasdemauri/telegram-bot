@@ -1,0 +1,1 @@
+CREATE INDEX "launches_created_at_idx" ON "launches" USING btree ("created_at");

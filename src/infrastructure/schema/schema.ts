@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 
 // Every table has RLS enabled and no policies: Supabase's public Data API (anon/authenticated keys)
 // can't read or write them. The MCP server connects as the table owner, which bypasses RLS.
-import { boolean, check, integer, pgTable, serial, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, index, integer, pgTable, serial, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 
 /** Production stages in order, e.g. Corte → Costura 1 → Pronto. */
 export const stages = pgTable("stages", {
@@ -31,6 +31,7 @@ export const launches = pgTable("launches", {
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 }, (table) => [
     check("launches_different_stages", sql`${table.fromStageId} IS DISTINCT FROM ${table.toStageId}`),
+    index("launches_created_at_idx").on(table.createdAt),
 ]).enableRLS();
 
 /**
@@ -47,6 +48,7 @@ export const movements = pgTable("movements", {
     check("movements_quantity_not_negative", sql`${table.quantity} >= 0`),
     check("movements_defective_not_negative", sql`${table.defective} >= 0`),
     check("movements_has_pieces", sql`${table.quantity} + ${table.defective} > 0`),
+    // Also serves lookups by launch_id (leftmost column).
     unique("movements_launch_color_unique").on(table.launchId, table.colorId),
 ]).enableRLS();
 

@@ -1,6 +1,7 @@
 import { McpServer, type McpRequestContext } from "@modelcontextprotocol/server";
 import { userFromAuthInfo } from "./auth/token-verifier.ts";
 import { registerCatalogTool } from "./tools/catalog-tool.ts";
+import { registerCompareTool } from "./tools/compare-tool.ts";
 import { registerLaunchTool } from "./tools/launch-tool.ts";
 import { registerMetricsTool } from "./tools/metrics-tool.ts";
 import { registerStockTool } from "./tools/stock-tool.ts";
@@ -19,6 +20,7 @@ export function createMcpServer({ authInfo }: McpRequestContext): McpServer {
     registerCatalogTool(server);
     registerStockTool(server);
     registerMetricsTool(server);
+    registerCompareTool(server);
     registerLaunchTool(server, user.authUserId);
 
     return server;
