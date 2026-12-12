@@ -1,5 +1,8 @@
 import { sql } from "drizzle-orm";
-import { bigint, boolean, check, integer, pgTable, serial, text, timestamp, unique } from "drizzle-orm/pg-core";
+
+// Every table has RLS enabled and no policies: Supabase's public Data API (anon/authenticated keys)
+// can't read or write them. The MCP server connects as the table owner, which bypasses RLS.
+import { boolean, check, integer, pgTable, serial, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 
 /** Production stages in order, e.g. Corte → Costura 1 → Pronto. */
 export const stages = pgTable("stages", {
@@ -8,12 +11,12 @@ export const stages = pgTable("stages", {
     position: integer("position").notNull().unique(),
     /** Final stage (finished goods): nothing leaves it and it is not "pending". */
     isFinal: boolean("is_final").notNull().default(false),
-});
+}).enableRLS();
 
 export const colors = pgTable("colors", {
     id: serial("id").primaryKey(),
     name: text("name").notNull().unique(),
-});
+}).enableRLS();
 
 /**
  * One submission that moves several colors from one stage to another.
@@ -23,11 +26,12 @@ export const launches = pgTable("launches", {
     id: serial("id").primaryKey(),
     fromStageId: integer("from_stage_id").references(() => stages.id),
     toStageId: integer("to_stage_id").notNull().references(() => stages.id),
-    telegramUserId: bigint("telegram_user_id", { mode: "number" }).notNull(),
+    /** Who registered it: the Supabase Auth user signed in to the MCP server. */
+    authUserId: uuid("auth_user_id").notNull().references(() => mcpUsers.authUserId),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 }, (table) => [
     check("launches_different_stages", sql`${table.fromStageId} IS DISTINCT FROM ${table.toStageId}`),
-]);
+]).enableRLS();
 
 /**
  * One line of a launch, per color.
@@ -44,4 +48,11 @@ export const movements = pgTable("movements", {
     check("movements_defective_not_negative", sql`${table.defective} >= 0`),
     check("movements_has_pieces", sql`${table.quantity} + ${table.defective} > 0`),
     unique("movements_launch_color_unique").on(table.launchId, table.colorId),
-]);
+]).enableRLS();
+
+/** Whitelist of Supabase Auth users (auth.users.id) allowed to use the MCP server. */
+export const mcpUsers = pgTable("mcp_users", {
+    authUserId: uuid("auth_user_id").primaryKey(),
+    name: text("name").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}).enableRLS();

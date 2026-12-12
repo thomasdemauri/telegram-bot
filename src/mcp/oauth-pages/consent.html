@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>Entrar · Fábrica de bordados</title>
+    <link rel="stylesheet" href="/oauth/consent.css">
+    <script type="module" src="/oauth/consent.js"></script>
+</head>
+<body>
+    <main class="card">
+        <h1>Fábrica de bordados</h1>
+
+        <section id="loading-view">
+            <p class="muted">Carregando…</p>
+        </section>
+
+        <section id="login-view" hidden>
+            <p>Entre com sua conta para continuar.</p>
+            <form id="login-form">
+                <label>E-mail
+                    <input type="email" name="email" autocomplete="username" required>
+                </label>
+                <label>Senha
+                    <input type="password" name="password" autocomplete="current-password" required>
+                </label>
+                <button type="submit" class="primary">Entrar</button>
+            </form>
+        </section>
+
+        <section id="consent-view" hidden>
+            <p><strong id="client-name"></strong> quer acessar o estoque e a produção da fábrica em seu nome.</p>
+            <p>Ele poderá consultar estoque e métricas e <strong>registrar lançamentos</strong>.</p>
+            <p class="muted">Conectado como <span id="user-email"></span>.
+                <button type="button" id="sign-out" class="link">Não é você?</button>
+            </p>
+            <div class="actions">
+                <button type="button" id="deny">Negar</button>
+                <button type="button" id="approve" class="primary">Autorizar</button>
+            </div>
+        </section>
+
+        <p id="error" class="error" role="alert" hidden></p>
+    </main>
+</body>
+</html>

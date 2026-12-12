@@ -5,7 +5,7 @@ import { launches, movements } from "../schema/schema.ts";
 /** Inserts the launch header and all its items. Must run inside a transaction. */
 export async function insertLaunch(
     submission: LaunchSubmission,
-    telegramUserId: number,
+    authUserId: string,
     executor: DbExecutor,
 ): Promise<number> {
     const [launch] = await executor
@@ -13,7 +13,7 @@ export async function insertLaunch(
         .values({
             fromStageId: submission.fromStageId,
             toStageId: submission.toStageId,
-            telegramUserId,
+            authUserId,
         })
         .returning({ id: launches.id });
 

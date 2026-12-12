@@ -1,11 +1,9 @@
 import type { Catalog } from "../domain/catalog.ts";
 import {
-    ensureSubmittedBy,
     ensureSufficientStock,
     ensureValidItems,
     ensureValidStages,
     type LaunchSubmission,
-    parseLaunchSubmission,
 } from "../domain/launch.ts";
 import { db, type Transaction } from "../infrastructure/database.ts";
 import { insertLaunch } from "../infrastructure/repositories/launch-repository.ts";
@@ -19,14 +17,11 @@ export interface LaunchReceipt {
 }
 
 /**
- * Validates and stores a launch sent by the Mini App.
+ * Validates a submission against the catalog and stock, then stores it.
  * Everything runs in one transaction: either all items are saved or none.
  * Throws LaunchError when a business rule fails.
  */
-export function registerLaunch(rawData: string, telegramUserId: number): Promise<LaunchReceipt> {
-    const submission = parseLaunchSubmission(rawData);
-    ensureSubmittedBy(submission, telegramUserId);
-
+export function saveLaunch(submission: LaunchSubmission, authUserId: string): Promise<LaunchReceipt> {
     return db.transaction(async (tx) => {
         const catalog = await loadCatalog(tx);
 
@@ -34,7 +29,7 @@ export function registerLaunch(rawData: string, telegramUserId: number): Promise
         ensureValidItems(submission, catalog);
         await ensureStockAvailable(submission, catalog, tx);
 
-        const launchId = await insertLaunch(submission, telegramUserId, tx);
+        const launchId = await insertLaunch(submission, authUserId, tx);
 
         return { launchId, submission, catalog };
     });

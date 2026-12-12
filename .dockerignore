@@ -1,0 +1,9 @@
+.env
+.env.*
+.git
+.github
+.vscode
+webapp
+drizzle
+node_modules
+Dockerfile

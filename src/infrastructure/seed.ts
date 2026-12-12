@@ -8,6 +8,8 @@ import { db } from "./database.ts";
 import { colors, stages } from "./schema/schema.ts";
 
 const INITIAL_STAGES = [
+    /** Freshly cut pieces wait here until they are sent to someone. */
+    { name: "Estoque", position: 0, isFinal: false },
     { name: "Jeferson", position: 1, isFinal: false },
     { name: "Larissa", position: 2, isFinal: false },
     { name: "Valdecir", position: 3, isFinal: false },

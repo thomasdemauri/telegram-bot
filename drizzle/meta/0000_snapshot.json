@@ -1,5 +1,5 @@
 {
-  "id": "ab59c2fa-6888-4082-b4de-03cc8acbbadc",
+  "id": "c3007ee7-4363-40ef-959b-70bf1193fd76",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -35,7 +35,7 @@
       },
       "policies": {},
       "checkConstraints": {},
-      "isRLSEnabled": false
+      "isRLSEnabled": true
     },
     "public.launches": {
       "name": "launches",
@@ -59,9 +59,9 @@
           "primaryKey": false,
           "notNull": true
         },
-        "telegram_user_id": {
-          "name": "telegram_user_id",
-          "type": "bigint",
+        "auth_user_id": {
+          "name": "auth_user_id",
+          "type": "uuid",
           "primaryKey": false,
           "notNull": true
         },
@@ -100,6 +100,19 @@
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
+        },
+        "launches_auth_user_id_mcp_users_auth_user_id_fk": {
+          "name": "launches_auth_user_id_mcp_users_auth_user_id_fk",
+          "tableFrom": "launches",
+          "tableTo": "mcp_users",
+          "columnsFrom": [
+            "auth_user_id"
+          ],
+          "columnsTo": [
+            "auth_user_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -111,7 +124,39 @@
           "value": "\"launches\".\"from_stage_id\" IS DISTINCT FROM \"launches\".\"to_stage_id\""
         }
       },
-      "isRLSEnabled": false
+      "isRLSEnabled": true
+    },
+    "public.mcp_users": {
+      "name": "mcp_users",
+      "schema": "",
+      "columns": {
+        "auth_user_id": {
+          "name": "auth_user_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": true
     },
     "public.movements": {
       "name": "movements",
@@ -140,6 +185,13 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": true
+        },
+        "defective": {
+          "name": "defective",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
         }
       },
       "indexes": {},
@@ -184,12 +236,20 @@
       },
       "policies": {},
       "checkConstraints": {
-        "movements_quantity_positive": {
-          "name": "movements_quantity_positive",
-          "value": "\"movements\".\"quantity\" > 0"
+        "movements_quantity_not_negative": {
+          "name": "movements_quantity_not_negative",
+          "value": "\"movements\".\"quantity\" >= 0"
+        },
+        "movements_defective_not_negative": {
+          "name": "movements_defective_not_negative",
+          "value": "\"movements\".\"defective\" >= 0"
+        },
+        "movements_has_pieces": {
+          "name": "movements_has_pieces",
+          "value": "\"movements\".\"quantity\" + \"movements\".\"defective\" > 0"
         }
       },
-      "isRLSEnabled": false
+      "isRLSEnabled": true
     },
     "public.stages": {
       "name": "stages",
@@ -242,7 +302,7 @@
       },
       "policies": {},
       "checkConstraints": {},
-      "isRLSEnabled": false
+      "isRLSEnabled": true
     }
   },
   "enums": {},

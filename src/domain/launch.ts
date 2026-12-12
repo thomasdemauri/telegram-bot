@@ -14,89 +14,14 @@ export function piecesTaken(item: LaunchItem): number {
     return item.quantity + item.defective;
 }
 
-/** What the Mini App sends back. `fromStageId = null` means a new entry (cutting). */
+/** Pieces moved between two stages. `fromStageId = null` means a new entry (cutting). */
 export interface LaunchSubmission {
-    userId: number;
     fromStageId: number | null;
     toStageId: number;
     items: LaunchItem[];
 }
 
 const MAX_ITEMS_PER_LAUNCH = 100;
-
-// ---------- Parsing (untrusted JSON → typed submission) ----------
-
-export function parseLaunchSubmission(rawJson: string): LaunchSubmission {
-    const data = parseJson(rawJson);
-
-    if (!isRecord(data) || !Array.isArray(data.items)) {
-        throw invalidFormat();
-    }
-
-    const { userId, fromStageId, toStageId } = data;
-
-    if (!isPositiveInteger(userId) || !isPositiveInteger(toStageId)) {
-        throw invalidFormat();
-    }
-
-    if (fromStageId !== null && !isPositiveInteger(fromStageId)) {
-        throw invalidFormat();
-    }
-
-    return {
-        userId,
-        fromStageId,
-        toStageId,
-        items: data.items.map(parseLaunchItem),
-    };
-}
-
-function parseLaunchItem(raw: unknown): LaunchItem {
-    if (!isRecord(raw) || !isPositiveInteger(raw.colorId) || !isNonNegativeInteger(raw.quantity)) {
-        throw invalidFormat();
-    }
-
-    // Older Mini App versions don't send `defective`.
-    const defective = raw.defective ?? 0;
-
-    if (!isNonNegativeInteger(defective)) {
-        throw invalidFormat();
-    }
-
-    return { colorId: raw.colorId, quantity: raw.quantity, defective };
-}
-
-function parseJson(raw: string): unknown {
-    try {
-        return JSON.parse(raw);
-    } catch {
-        throw invalidFormat();
-    }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === "object" && value !== null;
-}
-
-function isPositiveInteger(value: unknown): value is number {
-    return Number.isInteger(value) && (value as number) > 0;
-}
-
-function isNonNegativeInteger(value: unknown): value is number {
-    return Number.isInteger(value) && (value as number) >= 0;
-}
-
-function invalidFormat(): LaunchError {
-    return new LaunchError("Formato de lançamento inválido.");
-}
-
-// ---------- Business rules ----------
-
-export function ensureSubmittedBy(submission: LaunchSubmission, telegramUserId: number): void {
-    if (submission.userId !== telegramUserId) {
-        throw new LaunchError("Este formulário foi gerado para outro usuário.");
-    }
-}
 
 export function ensureValidStages(submission: LaunchSubmission, catalog: Catalog): void {
     const toStage = findStage(catalog, submission.toStageId);
